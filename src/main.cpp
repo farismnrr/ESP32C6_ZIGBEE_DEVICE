@@ -226,6 +226,7 @@ void setup() {
   rgbLedWrite(RGB_LED_PIN, 0, 0, 0);
 
   Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN, I2C_FREQ_HZ);
+  Wire.setTimeOut(50);
   delay(100);
 
   ahtReady = aht.begin();
@@ -242,6 +243,7 @@ void setup() {
 
   if (!Zigbee.addEndpoint(&sensor)) {
     Serial.println("Failed to register Zigbee endpoint 10");
+    delay(5000);
     ESP.restart();
   }
 
@@ -249,6 +251,7 @@ void setup() {
 
   if (!Zigbee.begin(ZIGBEE_END_DEVICE)) {
     Serial.println("Failed to start Zigbee");
+    delay(5000);
     ESP.restart();
   }
   Serial.println("Zigbee started (End Device, EP 10), waiting for network...");
@@ -272,8 +275,8 @@ void loop() {
 
   updateStatusLed(now, connected);
 
-  // Sample AHT21 every 5s
-  if (ahtReady && (!ahtValid || now - lastAhtSample >= AHT_SAMPLE_INTERVAL_MS)) {
+  // Sample AHT21 every 5s (first read runs immediately, then rate-limited on failure too)
+  if (ahtReady && (lastAhtSample == 0 || now - lastAhtSample >= AHT_SAMPLE_INTERVAL_MS)) {
     lastAhtSample = now;
     float t = aht.getTemperature();
     float h = aht.getHumidity();
